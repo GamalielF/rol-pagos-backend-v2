@@ -39,7 +39,7 @@ app:
     ssl-bundle: ad
   cors:
     origenes-permitidos:
-      - "*"
+      - http://localhost:4200
     cabeceras-permitidas:
       - Authorization
       - Content-Type
@@ -52,4 +52,4 @@ app:
     resultado-simulado: OK
   notificaciones:
     habilitada: true
-    url-sistema: http://localhost:4200
+    url-sistema: http://localhost:4200

@@ -16,8 +16,15 @@ public class CorsConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(CorsProperties propiedades) {
+        for (String origen : propiedades.origenesPermitidos()) {
+            boolean esUrl = origen.startsWith("http://") || origen.startsWith("https://");
+            if (!esUrl || origen.contains("*") || origen.endsWith("/")) {
+                throw new IllegalStateException("Origen CORS inválido '" + origen
+                        + "': debe ser una URL http(s) exacta, sin comodines ni barra final");
+            }
+        }
         CorsConfiguration configuracion = new CorsConfiguration();
-        configuracion.setAllowedOriginPatterns(propiedades.origenesPermitidos());
+        configuracion.setAllowedOrigins(propiedades.origenesPermitidos());
         configuracion.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));   // lo único que usa la API
         configuracion.setAllowedHeaders(propiedades.cabecerasPermitidas());
         configuracion.setAllowCredentials(false);                              // el JWT viaja en la cabecera Authorization

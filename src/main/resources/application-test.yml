@@ -78,7 +78,7 @@ app:
       url: ${correo_api_url}
       token: ${correo_api_token:}
       ssl-bundle: ad
-      codigo-plantilla: ${correo_codigo_plantilla:ACCOUNT_ACTIVATE}
+      codigo-plantilla: ${correo_codigo_plantilla:NOTIFICATION_ROL}
       redirigir-a: ${correo_redirigir_a}   # OBLIGATORIO. Sin valor la aplicación NO arranca: así nunca se escribe a empleados reales
     individual:
       url: ${correo_api_url_individual:}
