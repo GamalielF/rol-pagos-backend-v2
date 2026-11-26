@@ -6,7 +6,7 @@ app:
     api:
       url: ${CORREO_API_URL}
       ssl-bundle: ad
-      codigo-plantilla: ${CORREO_CODIGO_PLANTILLA:ACCOUNT_ACTIVATE}
+      codigo-plantilla: ${CORREO_CODIGO_PLANTILLA:NOTIFICATION_ROL} #NOTIFICATION_ROL
       redirigir-a: ${CORREO_REDIRIGIR_A}
     individual:
       url: ${CORREO_API_URL_INDIVIDUAL:}   # opcional: si se omite, el reenvío usa el envío masivo

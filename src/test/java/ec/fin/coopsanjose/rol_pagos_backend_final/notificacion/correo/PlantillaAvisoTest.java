@@ -12,7 +12,7 @@ class PlantillaAvisoTest {
 
     @Test
     void elAsuntoNombraElMesEnEspanol() {
-        assertThat(PlantillaAviso.asunto(AGOSTO)).isEqualTo("Su rol de pago de agosto de 2026 está disponible");
+        assertThat(PlantillaAviso.asunto(AGOSTO)).isEqualTo("Su rol de pago de agosto de 2026 ya se puede consultar");
         assertThat(PlantillaAviso.asunto(YearMonth.of(2027, 1))).contains("enero de 2027");
     }
 

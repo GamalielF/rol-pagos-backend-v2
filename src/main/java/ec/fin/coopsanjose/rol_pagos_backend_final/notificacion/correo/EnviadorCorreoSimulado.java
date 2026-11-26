@@ -14,10 +14,17 @@ public class EnviadorCorreoSimulado implements EnviadorCorreo {
 
     public EnviadorCorreoSimulado(ResultadoSimulado resultado) {
         this.resultado = resultado;
+        log.warn("CORREO SIMULADO: ningún aviso sale por correo, solo se escribe en este log. "
+                + "Para enviar correos reales active también el perfil demo (SPRING_PROFILES_ACTIVE=dev,demo)");
     }
 
     @Override
     public boolean estaConfigurado() {
+        return true;
+    }
+
+    @Override
+    public boolean simulado() {
         return true;
     }
 

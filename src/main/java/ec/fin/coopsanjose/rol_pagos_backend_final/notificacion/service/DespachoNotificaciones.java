@@ -1,5 +1,6 @@
 package ec.fin.coopsanjose.rol_pagos_backend_final.notificacion.service;
 
+import ec.fin.coopsanjose.rol_pagos_backend_final.directorio.repository.DirectorioAdRepository;
 import ec.fin.coopsanjose.rol_pagos_backend_final.notificacion.config.NotificacionProperties;
 import ec.fin.coopsanjose.rol_pagos_backend_final.notificacion.correo.EnviadorCorreo;
 import ec.fin.coopsanjose.rol_pagos_backend_final.notificacion.correo.EnviadorCorreoConVariables;
@@ -50,6 +51,7 @@ public class DespachoNotificaciones {
     private static final ResultadoLote NADA = new ResultadoLote(0, 0, 0);
 
     private final NotificacionRolPagoRepository repositorio;
+    private final DirectorioAdRepository directorio;
     private final EnviadorCorreo enviador;
     private final NotificacionProperties propiedades;
     private final Clock clock;
@@ -57,10 +59,11 @@ public class DespachoNotificaciones {
     private final ReentrantLock candado = new ReentrantLock();
     private final AtomicBoolean avisadoSinConfigurar = new AtomicBoolean(false);
 
-    public DespachoNotificaciones(NotificacionRolPagoRepository repositorio, EnviadorCorreo enviador,
-                                  NotificacionProperties propiedades, Clock clock,
+    public DespachoNotificaciones(NotificacionRolPagoRepository repositorio, DirectorioAdRepository directorio,
+                                  EnviadorCorreo enviador, NotificacionProperties propiedades, Clock clock,
                                   PlatformTransactionManager transactionManager) {
         this.repositorio = repositorio;
+        this.directorio = directorio;
         this.enviador = enviador;
         this.propiedades = propiedades;
         this.clock = clock;
@@ -126,12 +129,22 @@ public class DespachoNotificaciones {
             entregar(enviador, aviso.getEmailDestino(), PlantillaAviso.asunto(periodo),
                     PlantillaAviso.cuerpo(periodo, propiedades.urlSistema()), "aviso-" + aviso.getId(),
                     PlantillaAviso.variables(periodo, propiedades.urlSistema(), aviso.getEmailDestino(),
-                            aviso.getId(), LocalDate.now(clock)));
+                            aviso.getId(), LocalDate.now(clock), titularDe(aviso)));
         } catch (EnvioCorreoException e) {
             throw e;
         } catch (RuntimeException e) {
             throw new EnvioCorreoException("Error inesperado al enviar (" + e.getClass().getSimpleName() + ")", true, e);
         }
+    }
+
+    /** El dueño del rol, según la ficha del AD de la cuenta a la que va el aviso. Sin ficha, el saludo queda genérico. */
+    private PlantillaAviso.Titular titularDe(NotificacionRolPago aviso) {
+        if (aviso.getUsuarioDestino() == null) {
+            return PlantillaAviso.Titular.DESCONOCIDO;
+        }
+        return directorio.findByUsernameAd(aviso.getUsuarioDestino().getUsernameAd())
+                .map(d -> new PlantillaAviso.Titular(d.getNombreCompleto(), d.getCargo(), d.getUsernameAd()))
+                .orElse(PlantillaAviso.Titular.DESCONOCIDO);
     }
 
     /** Anota el resultado. @return true si el aviso quedó FALLIDO de forma definitiva. */

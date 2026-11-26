@@ -31,7 +31,7 @@ class PlantillaAvisoVariablesTest {
     }
 
     @Test
-    void noIncluyeNombresDePersonasNiDatosDelRol() {
+    void noIncluyeCedulaNiDatosDelRol() {
         Map<String, String> v = PlantillaAviso.variables(YearMonth.of(2026, 9), "x", "a@b.test", 1L, LocalDate.now());
         assertThat(v.keySet()).noneMatch(k -> k.toLowerCase().contains("cedula") || k.toLowerCase().contains("total"));
     }

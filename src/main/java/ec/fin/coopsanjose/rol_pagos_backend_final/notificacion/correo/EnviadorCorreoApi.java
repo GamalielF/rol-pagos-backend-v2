@@ -17,6 +17,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import javax.net.ssl.SSLException;
+import java.nio.charset.StandardCharsets;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
@@ -42,6 +43,7 @@ public class EnviadorCorreoApi implements EnviadorCorreoConVariables {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int LARGO_RESUMEN = 600;
+    private static final MediaType JSON_UTF8 = new MediaType("application", "json", StandardCharsets.UTF_8);
     private static final Pattern CORREO = Pattern.compile("([A-Za-z0-9._%+-]{1,2})[A-Za-z0-9._%+-]*(@[A-Za-z0-9.-]+)");
 
     record Notificacion(@JsonProperty("channel") String channel,
@@ -180,7 +182,7 @@ public class EnviadorCorreoApi implements EnviadorCorreoConVariables {
         try {
             respuesta = restClient.post()
                     .uri(api.url().trim())
-                    .contentType(MediaType.APPLICATION_JSON)
+                    .contentType(JSON_UTF8)   // charset explícito: la API no debe adivinar cómo leer las tildes
                     .headers(cabeceras -> {
                         if (tieneTexto(api.token())) {
                             cabeceras.set(api.cabeceraAutorizacion(),
@@ -223,6 +225,7 @@ public class EnviadorCorreoApi implements EnviadorCorreoConVariables {
             origen.forEach((nombre, valor) ->
                     mapa.put(nombre, redirigido && valor != null && valor.equals(destinatario) ? para : valor));
             mapa.putAll(envio.variables());   // lo fijado en la configuración tiene prioridad
+            mapa.replaceAll((nombre, valor) -> comoEntidades(valor));
             variables = mapa;
         }
         return new Notificacion(envio.canal(), para, asunto, texto,
@@ -336,6 +339,25 @@ public class EnviadorCorreoApi implements EnviadorCorreoConVariables {
 
     private static boolean tieneTexto(String valor) {
         return valor != null && !valor.isBlank();
+    }
+
+    /**
+     * Las variables se insertan en una plantilla HTML. Con las tildes como entidades ("Miércoles" -> "Mi&#233;rcoles")
+     * se ven bien aunque el correo declare mal su codificación, que es lo que pasa en Outlook clásico.
+     */
+    static String comoEntidades(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        StringBuilder texto = new StringBuilder(valor.length() + 16);
+        valor.codePoints().forEach(c -> {
+            if (c < 128) {
+                texto.appendCodePoint(c);
+            } else {
+                texto.append("&#").append(c).append(';');
+            }
+        });
+        return texto.toString();
     }
 
     /** aherrera@coopsanjose.fin.ec -> ah***@coopsanjose.fin.ec: se distingue a quién fue sin dejar el correo completo en el log. */

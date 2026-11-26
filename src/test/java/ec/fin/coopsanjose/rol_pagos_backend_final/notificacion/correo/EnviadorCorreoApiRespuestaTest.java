@@ -52,4 +52,12 @@ class EnviadorCorreoApiRespuestaTest {
         assertThat(EnviadorCorreoApi.enmascarar("a@x.ec")).isEqualTo("***@x.ec");
         assertThat(EnviadorCorreoApi.enmascarar(null)).isEqualTo("-");
     }
+
+    @Test
+    void lasTildesDeLasVariablesViajanComoEntidadesHtml() {
+        assertThat(EnviadorCorreoApi.comoEntidades("Miércoles, 18 de noviembre")).isEqualTo("Mi&#233;rcoles, 18 de noviembre");
+        assertThat(EnviadorCorreoApi.comoEntidades("Muñoz")).isEqualTo("Mu&#241;oz");
+        assertThat(EnviadorCorreoApi.comoEntidades("fsepa@coopsanjose.fin.ec")).isEqualTo("fsepa@coopsanjose.fin.ec");
+        assertThat(EnviadorCorreoApi.comoEntidades(null)).isNull();
+    }
 }

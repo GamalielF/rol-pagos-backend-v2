@@ -50,7 +50,7 @@ class DespachoNotificacionesIT extends SoporteNotificaciones {
         verify(enviador, times(3)).enviar(destinos.capture(), asuntos.capture(), cuerpos.capture(), referencias.capture());
         assertThat(destinos.getAllValues()).containsExactlyInAnyOrder(
                 "zz.juan@coopsanjose.fin.ec", "zz.maria@coopsanjose.fin.ec", "zz.luis@coopsanjose.fin.ec");
-        assertThat(asuntos.getAllValues()).containsOnly("Su rol de pago de marzo de 2099 está disponible");
+        assertThat(asuntos.getAllValues()).containsOnly("Su rol de pago de marzo de 2099 ya se puede consultar");
         assertThat(cuerpos.getAllValues()).allSatisfy(c -> assertThat(c).contains("marzo de 2099")
                 .doesNotContain(NOMBRE_JUAN).doesNotContain(NOMBRE_MARIA).doesNotContain(NOMBRE_LUIS)
                 .doesNotContain(CEDULA_JUAN).doesNotContain(CEDULA_MARIA).doesNotContain(CEDULA_LUIS));

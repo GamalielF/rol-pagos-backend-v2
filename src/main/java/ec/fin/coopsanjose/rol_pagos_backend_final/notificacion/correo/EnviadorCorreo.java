@@ -7,6 +7,11 @@ public interface EnviadorCorreo {
     /** false si falta configurar el servicio: no se intenta enviar nada y los avisos esperan. */
     boolean estaConfigurado();
 
+    /** true si NO sale ningún correo real (perfil dev sin demo): los avisos se marcan como enviados solo en el log. */
+    default boolean simulado() {
+        return false;
+    }
+
     /**
      * @param referencia identificador estable del aviso ("aviso-12"): sirve de clave de idempotencia
      * @throws EnvioCorreoException con un mensaje seguro y si vale la pena reintentar

@@ -92,7 +92,8 @@ public class ReenvioNotificacionService {
         }
 
         LocalDateTime ahora = LocalDateTime.now(clock);
-        String error = intentarReenvio(ym, aviso, correo);
+        String error = intentarReenvio(ym, aviso, correo,
+                new PlantillaAviso.Titular(cuenta.getNombreCompleto(), cuenta.getCargo(), cuenta.getUsernameAd()));
 
         aviso.setReenviadaEn(ahora);
         aviso.setReenvios(aviso.getReenvios() + 1);
@@ -111,14 +112,20 @@ public class ReenvioNotificacionService {
         aviso = repositorio.save(aviso);
         auditoria.registrar(TipoAccion.NOTIFICACION_REENVIADA, ym.toString(), rol.getId(), "aceptado=" + (error == null));
         log.info("Reenvío del aviso {} ({}): {}", aviso.getId(), ym, error == null ? "aceptado" : "no aceptado");
-        return new ResultadoReenvioDto(error == null,
-                error == null ? "La API de correo aceptó el reenvío" : error, NotificacionRolDto.de(aviso));
+        return new ResultadoReenvioDto(error == null, error != null ? error : mensajeAceptado(), NotificacionRolDto.de(aviso));
     }
 
-    private String intentarReenvio(YearMonth ym, NotificacionRolPago aviso, String correo) {
+    /** En modo simulado el aviso se da por enviado, pero RRHH (y quien prueba) debe saber que no salió ningún correo. */
+    private String mensajeAceptado() {
+        return enviador.simulado()
+                ? "Correo SIMULADO: no se envió ningún correo real (active el perfil demo para enviar)"
+                : "La API de correo aceptó el reenvío";
+    }
+
+    private String intentarReenvio(YearMonth ym, NotificacionRolPago aviso, String correo, PlantillaAviso.Titular titular) {
         try {
             Map<String, String> variables = PlantillaAviso.variables(ym, propiedades.urlSistema(), correo,
-                    aviso.getId(), LocalDate.now(clock));
+                    aviso.getId(), LocalDate.now(clock), titular);
             enviador.reenviar(correo, PlantillaAviso.asunto(ym), PlantillaAviso.cuerpo(ym, propiedades.urlSistema()),
                     "reenvio-" + aviso.getId() + "-" + (aviso.getReenvios() + 1), variables);
             return null;
