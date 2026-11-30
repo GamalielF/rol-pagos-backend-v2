@@ -19,6 +19,8 @@
 #   SECRETOS   archivo con las credenciales de Vault. Por defecto /opt/sirpa/backend-test.env
 #   RED        red de Docker del proxy (Traefik). Por defecto proxy-network
 #   PUERTO     opcional: publica el backend en ese puerto del servidor, si el proxy de TI no es Traefik
+#   IMAGEN     opcional: imagen YA publicada en el repositorio de la cooperativa, por ejemplo
+#              coacsanjoseldta/apps-coacsanjose:sirpa-backend-v1. Si se indica, se descarga en vez de construir (antes: docker login)
 #
 # Requiere que ya exista la base: contenedor test-<SERVICIO>-db en la red test-<SERVICIO>-net.
 # Si la construcción falla, el contenedor que estaba funcionando NO se toca.
@@ -32,7 +34,7 @@ SECRETOS="${SECRETOS:-/opt/sirpa/backend-test.env}"
 RED="${RED:-proxy-network}"
 PUERTO="${PUERTO:-}"
 CONTENEDOR="test-$SERVICIO-app"
-IMAGEN="app/$SERVICIO:test"
+IMAGEN="${IMAGEN:-}"
 RED_DB="test-$SERVICIO-net"
 VOLUMEN="test-$SERVICIO-roles"
 
@@ -48,8 +50,14 @@ for r in "$RED" "$RED_DB"; do
 done
 docker inspect "test-$SERVICIO-db" >/dev/null 2>&1 || { echo "ERROR: no existe el contenedor de base test-$SERVICIO-db"; exit 1; }
 
-echo "== 1/4 Construyendo la imagen (incluye compilar con Maven; tarda unos minutos)"
-docker build -t "$IMAGEN" .
+if [ -n "$IMAGEN" ]; then
+  echo "== 1/4 Descargando la imagen publicada $IMAGEN"
+  docker pull "$IMAGEN"
+else
+  IMAGEN="app/$SERVICIO:test"
+  echo "== 1/4 Construyendo la imagen (incluye compilar con Maven; tarda unos minutos)"
+  docker build -t "$IMAGEN" .
+fi
 
 echo "== 2/4 Reemplazando el contenedor $CONTENEDOR"
 docker rm -f "$CONTENEDOR" >/dev/null 2>&1 || true
