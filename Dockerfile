@@ -16,6 +16,8 @@ RUN useradd --system --uid 10001 appuser \
 COPY --from=build /app/target/*.jar app.jar
 # Certificado intermedio (RapidSSL/DigiCert) con el que Java verifica al AD y a la API de correo: es PÚBLICO, puede viajar dentro de la imagen. Vence el 2/11/2027
 COPY certs/ca-ad.crt /app/certs/ca-ad.crt
+# Clave PÚBLICA del autenticador de test (pre-prod): no es secreta. Se usa con JWT_PUBLIC_KEY_FILE=/app/certs/jwt-autenticador-test.pub
+COPY certs/jwt-autenticador-test.pub /app/certs/jwt-autenticador-test.pub
 USER appuser
 EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=prod

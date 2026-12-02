@@ -15,19 +15,24 @@
 spring:
   config:
     import:
-      - "vault://"
+      - "optional:vault://"   # opcional: con VAULT_ENABLED=false los valores llegan como variables de entorno
   cloud:
     vault:
-      enabled: true
-      uri: ${VAULT_URI}
+      # Dos formas de configurar el perfil test, con las MISMAS claves (db_url, jwt_public_key, correo_api_url, ...):
+      #   1. Vault (por defecto): las claves se leen de secret/coacsanjose/<spring.application.name>[/test].
+      #   2. Sin Vault (despliegue con docker compose, como Argos): VAULT_ENABLED=false y cada clave como
+      #      variable de entorno con el mismo nombre (db_url=..., db_password=..., ...).
+      # En ambos casos, si falta una clave obligatoria la aplicación no arranca (a propósito).
+      enabled: ${VAULT_ENABLED:true}
+      uri: ${VAULT_URI:http://vault-no-configurado:8200}
       kv:
         enabled: true
         backend: secret
         default-context: coacsanjose/${spring.application.name}
       authentication: APPROLE
       app-role:
-        role-id: ${VAULT_ROLE_ID}
-        secret-id: ${VAULT_SECRET_ID}
+        role-id: ${VAULT_ROLE_ID:}
+        secret-id: ${VAULT_SECRET_ID:}
       lifecycle:
         enabled: true
         min-renewal-period: 30s
@@ -64,7 +69,8 @@ app:
     token: ${ad_token:}
     ssl-bundle: ad
   jwt:
-    clave-publica: ${jwt_public_key}   # texto PEM de la clave pública del autenticador que firma los tokens de ESTE entorno
+    clave-publica: ${jwt_public_key:}                    # texto PEM de la clave pública del autenticador de ESTE entorno (Vault)
+    clave-publica-archivo: ${JWT_PUBLIC_KEY_FILE:}      # o la ruta a un archivo PEM (la imagen trae /app/certs/jwt-autenticador-test.pub)
   roles:
     ruta-base: ${roles_ruta_base:/datos/roles-pago}   # volumen persistente: dentro del contenedor se perdería al redesplegar
   cors:
